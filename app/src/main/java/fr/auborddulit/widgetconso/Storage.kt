@@ -24,6 +24,9 @@ enum class ColorMode { OPERATOR, DYNAMIC, CUSTOM }
 
 enum class NumberFormat { USED, REMAINING, PERCENT }
 
+/** Deuxième nombre à droite : marge estimée au renouvellement, Go par jour, jours restants. */
+enum class SecondNumber { MARGIN, PER_DAY, DAYS, NONE }
+
 /** Affichage du temps écoulé du forfait dans le widget. */
 enum class TimeMarker { TICK, BAR, TINT, NONE }
 
@@ -204,6 +207,9 @@ class Prefs(context: Context) {
     var redColor: Int
         get() = sp.getInt("w_color_red", 0xFFE2001A.toInt())
         set(v) = sp.edit().putInt("w_color_red", v).apply()
+    var secondNumber: SecondNumber
+        get() = runCatching { SecondNumber.valueOf(str("w_second", SecondNumber.MARGIN.name)) }.getOrDefault(SecondNumber.MARGIN)
+        set(v) = putStr("w_second", v.name)
     var timeMarker: TimeMarker
         get() = runCatching { TimeMarker.valueOf(str("w_time", TimeMarker.TICK.name)) }.getOrDefault(TimeMarker.TICK)
         set(v) = putStr("w_time", v.name)

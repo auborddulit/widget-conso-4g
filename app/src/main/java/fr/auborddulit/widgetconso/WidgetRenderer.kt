@@ -95,6 +95,37 @@ object WidgetRenderer {
         }
     }
 
+    private fun signed(v: Double, decimals: Boolean): String {
+        val a = Math.abs(v)
+        val n = if (decimals && a < 10) String.format(Locale.FRANCE, "%.1f", a) else String.format(Locale.FRANCE, "%.0f", a)
+        return when {
+            n.trim('0', ',').isEmpty() -> "0"
+            v < 0 -> "−$n" // vrai signe moins
+            else -> "+$n"
+        }
+    }
+
+    /**
+     * Deuxième nombre à droite. Renvoie le texte et s'il est négatif (affiché en rouge).
+     * La marge suit le format choisi : en Go, ou en % du forfait si les chiffres sont en %.
+     */
+    fun secondText(
+        r: ConsoResult?, total: Double, mode: SecondNumber, format: NumberFormat,
+        now: Long = System.currentTimeMillis(),
+    ): Pair<String, Boolean>? {
+        if (r == null || r.usedGo == null || total <= 0) return null
+        return when (mode) {
+            SecondNumber.NONE -> null
+            SecondNumber.MARGIN -> {
+                val m = Forecast.endMarginGo(r, now) ?: return null
+                if (format == NumberFormat.PERCENT) "${signed(m / total * 100, false)} %" to (m < 0)
+                else signed(m, true) to (m < 0)
+            }
+            SecondNumber.PER_DAY -> Forecast.perDayGo(r, now)?.let { "${fmt(it)} Go/j" to false }
+            SecondNumber.DAYS -> r.daysLeft(now)?.let { "J-$it" to false }
+        }
+    }
+
     /** Vue responsive : Android 12+ choisit lui-même la disposition selon la taille. */
     fun forWidget(ctx: Context, mgr: AppWidgetManager, id: Int, refreshing: Boolean): RemoteViews {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -151,7 +182,7 @@ object WidgetRenderer {
 
         fun fill(
             op: Operator, name: String, nameId: Int, barId: Int, tickId: Int, timeId: Int,
-            valueId: Int, infoId: Int, quota: Double, accent: (Palette) -> Int,
+            valueId: Int, extraId: Int, infoId: Int, quota: Double, accent: (Palette) -> Int,
         ) {
             val r = p.loadResult(op)
             val used = r?.usedGo
@@ -188,10 +219,25 @@ object WidgetRenderer {
             color(nameId, "setTextColor", accent)
             barColors(barId, accent)
 
+            // Deuxième nombre : couleur d'accent, rouge seulement si la marge est négative
+            val second = if (err != null && isLoginError(err)) null
+            else secondText(r, total, p.secondNumber, p.widgetFormat)
+            if (second == null) {
+                v.setViewVisibility(extraId, View.GONE)
+            } else {
+                v.setViewVisibility(extraId, View.VISIBLE)
+                v.setTextViewText(extraId, second.first)
+                color(extraId, "setTextColor") { if (second.second) it.error else accent(it) }
+            }
+
             v.setContentDescription(
                 barId,
                 "$name : " + (if (used != null) "${fmt(used)} gigaoctets utilisés sur ${fmt(total)}" else "pas de données") +
                     (if (days != null && elapsed != null) ", ${(elapsed * 100).toInt()} % du mois écoulé, renouvellement dans $days jours" else "") +
+                    (r?.let { Forecast.endMarginGo(it) }?.let { m ->
+                        if (m >= 0) ", il resterait environ ${fmt(m)} gigaoctets au renouvellement"
+                        else ", dépassement estimé de ${fmt(-m)} gigaoctets"
+                    } ?: "") +
                     (err?.let { ". $it" } ?: "")
             )
 
@@ -213,11 +259,11 @@ object WidgetRenderer {
 
         fill(
             Operator.BYTEL, p.bytelName, R.id.bytel_name, R.id.bytel_bar, R.id.bytel_tick, R.id.bytel_time,
-            R.id.bytel_value, R.id.bytel_info, p.bytelQuotaGo,
+            R.id.bytel_value, R.id.bytel_extra, R.id.bytel_info, p.bytelQuotaGo,
         ) { it.bytel }
         fill(
             Operator.RED, p.redName, R.id.red_name, R.id.red_bar, R.id.red_tick, R.id.red_time,
-            R.id.red_value, R.id.red_info, p.redQuotaGo,
+            R.id.red_value, R.id.red_extra, R.id.red_info, p.redQuotaGo,
         ) { it.red }
 
         // Toucher le widget : actualiser. Toucher un nom d'opérateur : ouvrir l'app.

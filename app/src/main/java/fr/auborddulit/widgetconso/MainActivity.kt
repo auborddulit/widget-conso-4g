@@ -241,6 +241,12 @@ class MainActivity : AppCompatActivity() {
         if (r.usedGo != null) {
             sb.append(String.format(Locale.FRANCE, "%.2f Go utilisés sur %.0f Go", r.usedGo, r.totalGo ?: 0.0))
             r.resetDate?.let { sb.append(" · renouvellement le $it") }
+            Forecast.endMarginGo(r)?.let { m ->
+                sb.append(
+                    if (m >= 0) String.format(Locale.FRANCE, "\nÀ ce rythme, il resterait environ %.0f Go au renouvellement", m)
+                    else String.format(Locale.FRANCE, "\nÀ ce rythme, dépassement estimé de %.0f Go", -m)
+                )
+            }
             if (r.updatedAt > 0) {
                 sb.append("\nMis à jour le ")
                     .append(SimpleDateFormat("dd/MM à HH:mm", Locale.FRANCE).format(Date(r.updatedAt)))

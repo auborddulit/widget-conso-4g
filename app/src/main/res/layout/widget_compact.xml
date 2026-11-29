@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget compact : une ligne par opérateur, 1 case de haut.
-     Grille 3 colonnes (noms | barres | chiffres) : chaque colonne prend la largeur de son texte le plus long,
+     Grille 4 colonnes (noms | barres | chiffres | marge) : chaque colonne prend la largeur de son texte le plus long,
      les barres remplissent tout l'espace restant et gardent la même longueur.
      L'espace autour des barres est porté par les textes (GridLayout ignore layout_marginHorizontal). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -29,7 +29,7 @@
         android:id="@+id/grid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:columnCount="3"
+        android:columnCount="4"
         android:useDefaultMargins="false">
 
         <TextView
@@ -112,6 +112,21 @@
             android:textSize="13sp" />
 
         <TextView
+            android:id="@+id/bytel_extra"
+            android:layout_row="0"
+            android:layout_column="3"
+            android:layout_gravity="end|center_vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:text="+67"
+            android:textColor="@color/w_bytel"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/red_name"
             android:layout_row="1"
             android:layout_column="0"
@@ -192,6 +207,22 @@
             android:text="0,9/150 Go"
             android:textColor="@color/w_text"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/red_extra"
+            android:layout_row="1"
+            android:layout_column="3"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginTop="@dimen/w_row_gap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:text="+17"
+            android:textColor="@color/w_red"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </GridLayout>
     </LinearLayout>
 </FrameLayout>

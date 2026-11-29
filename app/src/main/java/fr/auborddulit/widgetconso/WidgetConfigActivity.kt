@@ -118,6 +118,32 @@ class WidgetConfigActivity : AppCompatActivity() {
             applyChanges()
         }
 
+        // Deuxième nombre
+        val secondIds = mapOf(
+            SecondNumber.MARGIN to R.id.s_margin, SecondNumber.PER_DAY to R.id.s_day,
+            SecondNumber.DAYS to R.id.s_days, SecondNumber.NONE to R.id.s_none,
+        )
+        val secondHint = findViewById<TextView>(R.id.second_hint)
+        fun describeSecond(m: SecondNumber) {
+            secondHint.text = when (m) {
+                SecondNumber.MARGIN -> "Ce qu'il vous resterait au renouvellement à ce rythme (en Go, ou en % si les chiffres sont en %). Négatif et en rouge : dépassement prévu. " +
+                    "L'estimation suit surtout le rythme régulier du forfait en début de mois, puis votre rythme réel."
+                SecondNumber.PER_DAY -> "Ce que vous pouvez consommer chaque jour jusqu'au renouvellement."
+                SecondNumber.DAYS -> "Le nombre de jours avant le renouvellement."
+                SecondNumber.NONE -> "Pas de deuxième nombre."
+            }
+        }
+        val secondGroup = findViewById<MaterialButtonToggleGroup>(R.id.second_group)
+        secondGroup.check(secondIds.getValue(p.secondNumber))
+        describeSecond(p.secondNumber)
+        secondGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val m = secondIds.entries.first { it.value == id }.key
+            p.secondNumber = m
+            describeSecond(m)
+            applyChanges()
+        }
+
         // Temps écoulé du forfait
         val timeIds = mapOf(
             TimeMarker.TICK to R.id.t_tick, TimeMarker.BAR to R.id.t_bar,
