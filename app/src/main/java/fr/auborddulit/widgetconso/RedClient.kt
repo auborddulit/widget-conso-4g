@@ -163,23 +163,32 @@ object RedClient {
         }
         if (!found) throw Exception("Conso data RED introuvable (voir journal)")
 
+        val (label, endMs) = resetInfo(rep)
         return ConsoResult(
             usedGo = used,
             totalGo = if (total > 0) total else quotaGo,
-            resetDate = resetDate(rep),
+            resetDate = label,
             updatedAt = System.currentTimeMillis(),
+            periodStart = endMs?.let { J.oneMonthBefore(it) },
+            periodEnd = endMs,
         )
     }
 
-    /** "Votre forfait sera remis à zéro le 27/12" (dateFinPeriode est souvent périmée). */
-    private fun resetDate(rep: JSONObject): String? {
+    /**
+     * "Votre forfait sera remis à zéro le 27/12" : libellé jj/mm + horodatage (ms).
+     * dateFinPeriode est souvent périmée, elle ne sert qu'en dernier recours.
+     */
+    private fun resetInfo(rep: JSONObject): Pair<String?, Long?> {
         for (r in rep.optJSONArray("reinitialisationForfait").objects()) {
             for (v in r.optJSONObject("texte")?.optJSONArray("valeurs").objects()) {
                 if (!v.optString("nom").contains("raz", true)) continue
-                Regex("\\d{2}/\\d{2}").find(v.optString("libelle"))?.let { return it.value }
-                J.formatDate(v.opt("compteur"))?.let { return it }
+                val ms = J.parseDateMs(v.opt("compteur")) ?: J.parseDateMs(J.num(v.opt("quantite"))?.toLong())
+                val label = Regex("\\d{2}/\\d{2}").find(v.optString("libelle"))?.value
+                    ?: J.formatDate(ms)
+                if (label != null || ms != null) return label to ms
             }
         }
-        return J.findResetDate(rep, listOf("dateFinPeriode"))
+        val end = J.parseDateMs(rep.opt("dateFinPeriode"))?.takeIf { it > System.currentTimeMillis() - 86_400_000L }
+        return J.findResetDate(rep, listOf("dateFinPeriode")) to end
     }
 }

@@ -20,7 +20,7 @@ enum class Operator(val key: String, val label: String) {
     RED("red", "RED by SFR"),
 }
 
-enum class ColorMode { OPERATOR, DYNAMIC }
+enum class ColorMode { OPERATOR, DYNAMIC, CUSTOM }
 
 enum class NumberFormat { USED, REMAINING, PERCENT }
 
@@ -31,13 +31,32 @@ data class ConsoResult(
     val resetDate: String? = null,
     val updatedAt: Long = 0L,
     val error: String? = null,
+    /** Début et fin (renouvellement) de la période en cours, en ms. */
+    val periodStart: Long? = null,
+    val periodEnd: Long? = null,
 ) {
+    /** Part du mois déjà écoulée (0..1), ou null si la période est inconnue. */
+    fun elapsedFraction(now: Long = System.currentTimeMillis()): Double? {
+        val s = periodStart ?: return null
+        val e = periodEnd ?: return null
+        if (e <= s) return null
+        return ((now - s).toDouble() / (e - s)).coerceIn(0.0, 1.0)
+    }
+
+    /** Jours restants avant le renouvellement. */
+    fun daysLeft(now: Long = System.currentTimeMillis()): Int? {
+        val e = periodEnd ?: return null
+        return Math.ceil((e - now) / 86_400_000.0).toInt().coerceAtLeast(0)
+    }
+
     fun toJson(): String = JSONObject().apply {
         usedGo?.let { put("used", it) }
         totalGo?.let { put("total", it) }
         resetDate?.let { put("reset", it) }
         put("updatedAt", updatedAt)
         error?.let { put("error", it) }
+        periodStart?.let { put("start", it) }
+        periodEnd?.let { put("end", it) }
     }.toString()
 
     companion object {
@@ -51,6 +70,8 @@ data class ConsoResult(
                     resetDate = o.optString("reset").ifBlank { null },
                     updatedAt = o.optLong("updatedAt"),
                     error = o.optString("error").ifBlank { null },
+                    periodStart = if (o.has("start")) o.getLong("start") else null,
+                    periodEnd = if (o.has("end")) o.getLong("end") else null,
                 )
             } catch (e: Exception) {
                 null
@@ -162,6 +183,19 @@ class Prefs(context: Context) {
     var widgetFormat: NumberFormat
         get() = runCatching { NumberFormat.valueOf(str("w_format", NumberFormat.USED.name)) }.getOrDefault(NumberFormat.USED)
         set(v) = putStr("w_format", v.name)
+    var bytelName: String
+        get() = str("w_name_bytel").ifBlank { "Bouygues" }
+        set(v) = putStr("w_name_bytel", v.trim())
+    var redName: String
+        get() = str("w_name_red").ifBlank { "RED" }
+        set(v) = putStr("w_name_red", v.trim())
+    /** Couleurs imposées (mode Perso). */
+    var bytelColor: Int
+        get() = sp.getInt("w_color_bytel", 0xFF0090C8.toInt())
+        set(v) = sp.edit().putInt("w_color_bytel", v).apply()
+    var redColor: Int
+        get() = sp.getInt("w_color_red", 0xFFE2001A.toInt())
+        set(v) = sp.edit().putInt("w_color_red", v).apply()
     var refreshMinutes: Int
         get() = sp.getInt("refresh_min", 60)
         set(v) = sp.edit().putInt("refresh_min", v).apply()

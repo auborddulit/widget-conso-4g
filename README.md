@@ -31,8 +31,10 @@ Le champ **Forfait (Go)** sert seulement si l'opérateur ne renvoie pas le total
   aussi la date de renouvellement et l'heure de mise à jour.
 - Toucher le widget : actualiser tout de suite. Toucher un nom d'opérateur : ouvrir l'app.
 - Appui long → réglages (Android 12+), ou bouton **Apparence** dans l'app :
-  couleurs (opérateurs ou Material You), transparence du fond, chiffres (utilisé / restant / %),
-  fréquence d'actualisation (30 min à 6 h).
+  couleurs (opérateurs, Material You ou une couleur perso par ligne), noms affichés,
+  transparence du fond, chiffres (utilisé / restant / %), fréquence d'actualisation (30 min à 6 h).
+- La partie claire de chaque barre montre le temps écoulé du forfait : si la couleur vive
+  la dépasse, la conso va plus vite que le mois.
 
 ## Si ça ne marche pas
 

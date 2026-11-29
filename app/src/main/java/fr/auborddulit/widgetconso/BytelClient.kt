@@ -178,11 +178,14 @@ object BytelClient {
         val used = J.num(obj.opt("quantiteConsommee"))?.let { J.toGo(it, unit) }
             ?: throw Exception("Quantité consommée Bouygues illisible")
         val total = J.num(obj.opt("quantiteTotale"))?.takeIf { it > 0 }?.let { J.toGo(it, unit) } ?: quotaGo
+        val end = J.parseDateMs(J.findKey(root, "dateReinitialisation"))
         return ConsoResult(
             usedGo = used,
             totalGo = total,
             resetDate = J.findResetDate(root, listOf("dateReinitialisation")),
             updatedAt = System.currentTimeMillis(),
+            periodStart = J.parseDateMs(J.findKey(root, "dateDebutConso")) ?: end?.let { J.oneMonthBefore(it) },
+            periodEnd = end,
         )
     }
 

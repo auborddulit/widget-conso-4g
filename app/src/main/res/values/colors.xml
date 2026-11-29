@@ -7,6 +7,8 @@
     <color name="w_text_secondary">#FF5C6168</color>
     <color name="w_bytel">#FF0090C8</color>
     <color name="w_red">#FFE2001A</color>
+    <color name="w_bytel_soft">#590090C8</color>
+    <color name="w_red_soft">#59E2001A</color>
     <color name="w_track">#26808890</color>
     <color name="w_error">#FFB3261E</color>
 

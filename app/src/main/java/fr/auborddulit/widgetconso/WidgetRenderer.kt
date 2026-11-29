@@ -20,7 +20,7 @@ object WidgetRenderer {
     /** Hauteur (dp) à partir de laquelle on affiche la ligne d'info sous chaque barre. */
     private const val EXPANDED_MIN_HEIGHT_DP = 100f
 
-    private class Palette(
+    private data class Palette(
         val bg: Int,
         val text: Int,
         val textSecondary: Int,
@@ -63,12 +63,16 @@ object WidgetRenderer {
         )
     }
 
-    private fun palette(ctx: Context, mode: ColorMode, night: Boolean): Palette =
-        if (mode == ColorMode.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    private fun palette(ctx: Context, p: Prefs, night: Boolean): Palette = when {
+        p.widgetColorMode == ColorMode.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             dynamicPalette(ctx, night)
-        } else {
-            operatorPalette(night)
-        }
+        p.widgetColorMode == ColorMode.CUSTOM ->
+            operatorPalette(night).copy(bytel = p.bytelColor, red = p.redColor)
+        else -> operatorPalette(night)
+    }
+
+    /** Même couleur à 35 % : remplissage "temps écoulé" de la barre. */
+    private fun soft(color: Int) = (color and 0x00FFFFFF) or 0x59000000
 
     fun isNight(ctx: Context) =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -108,9 +112,8 @@ object WidgetRenderer {
     fun build(ctx: Context, expanded: Boolean, refreshing: Boolean): RemoteViews {
         val p = Prefs(ctx)
         val v = RemoteViews(ctx.packageName, if (expanded) R.layout.widget_expanded else R.layout.widget_compact)
-        val mode = p.widgetColorMode
-        val day = palette(ctx, mode, night = false)
-        val night = palette(ctx, mode, night = true)
+        val day = palette(ctx, p, night = false)
+        val night = palette(ctx, p, night = true)
         val now = if (isNight(ctx)) night else day
 
         fun color(viewId: Int, method: String, pick: (Palette) -> Int) {
@@ -125,6 +128,10 @@ object WidgetRenderer {
                 ColorStateList.valueOf(pick(day)), ColorStateList.valueOf(pick(night))
             )
             v.setColorStateList(
+                barId, "setSecondaryProgressTintList",
+                ColorStateList.valueOf(soft(pick(day))), ColorStateList.valueOf(soft(pick(night)))
+            )
+            v.setColorStateList(
                 barId, "setProgressBackgroundTintList",
                 ColorStateList.valueOf(day.track), ColorStateList.valueOf(night.track)
             )
@@ -134,7 +141,10 @@ object WidgetRenderer {
         color(R.id.bg, "setColorFilter") { it.bg }
         v.setInt(R.id.bg, "setImageAlpha", (p.widgetOpacity * 255 / 100).coerceIn(0, 255))
 
-        fun fill(op: Operator, nameId: Int, barId: Int, valueId: Int, infoId: Int, quota: Double, accent: (Palette) -> Int) {
+        fun fill(
+            op: Operator, name: String, nameId: Int, barId: Int, valueId: Int, infoId: Int,
+            quota: Double, accent: (Palette) -> Int,
+        ) {
             val r = p.loadResult(op)
             val used = r?.usedGo
             val total = r?.totalGo ?: quota
@@ -142,6 +152,11 @@ object WidgetRenderer {
 
             val progress = if (used != null && total > 0) ((used / total) * 1000).toInt().coerceIn(0, 1000) else 0
             v.setProgressBar(barId, 1000, progress, false)
+            // Temps écoulé depuis le début du forfait : teinte claire derrière la conso
+            val elapsed = r?.elapsedFraction()
+            v.setInt(barId, "setSecondaryProgress", ((elapsed ?: 0.0) * 1000).toInt())
+            v.setTextViewText(nameId, name)
+            val days = r?.daysLeft()
 
             var value = when {
                 err != null && isLoginError(err) && used == null -> "À connecter"
@@ -157,7 +172,8 @@ object WidgetRenderer {
 
             v.setContentDescription(
                 if (op == Operator.BYTEL) R.id.bytel_row else R.id.red_row,
-                "${op.label} : " + (if (used != null) "${fmt(used)} gigaoctets utilisés sur ${fmt(total)}" else "pas de données") +
+                "$name : " + (if (used != null) "${fmt(used)} gigaoctets utilisés sur ${fmt(total)}" else "pas de données") +
+                    (if (days != null && elapsed != null) ", ${(elapsed * 100).toInt()} % du mois écoulé, renouvellement dans $days jours" else "") +
                     (err?.let { ". $it" } ?: "")
             )
 
@@ -165,7 +181,9 @@ object WidgetRenderer {
                 val info = when {
                     err != null -> err
                     r != null && r.updatedAt > 0 -> buildString {
-                        r.resetDate?.let { append("Renouv. le $it · ") }
+                        r.resetDate?.let { append("Renouv. le $it") }
+                        if (days != null) append(" (J-$days)")
+                        if (r.resetDate != null || days != null) append(" · ")
                         append("màj ${time(r.updatedAt)}")
                     }
                     else -> "Ouvrez l'app pour configurer"
@@ -175,8 +193,8 @@ object WidgetRenderer {
             }
         }
 
-        fill(Operator.BYTEL, R.id.bytel_name, R.id.bytel_bar, R.id.bytel_value, R.id.bytel_info, p.bytelQuotaGo) { it.bytel }
-        fill(Operator.RED, R.id.red_name, R.id.red_bar, R.id.red_value, R.id.red_info, p.redQuotaGo) { it.red }
+        fill(Operator.BYTEL, p.bytelName, R.id.bytel_name, R.id.bytel_bar, R.id.bytel_value, R.id.bytel_info, p.bytelQuotaGo) { it.bytel }
+        fill(Operator.RED, p.redName, R.id.red_name, R.id.red_bar, R.id.red_value, R.id.red_info, p.redQuotaGo) { it.red }
 
         // Toucher le widget : actualiser. Toucher un nom d'opérateur : ouvrir l'app.
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -5,6 +5,8 @@
     <color name="w_text_secondary">#B3FFFFFF</color>
     <color name="w_bytel">#FF33B8E6</color>
     <color name="w_red">#FFFF5A6A</color>
+    <color name="w_bytel_soft">#5933B8E6</color>
+    <color name="w_red_soft">#59FF5A6A</color>
     <color name="w_track">#33FFFFFF</color>
     <color name="w_error">#FFFFB4AB</color>
 

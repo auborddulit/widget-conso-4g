@@ -113,6 +113,35 @@ object J {
         return found
     }
 
+    /** Date (ISO "2026-12-02", "02/12/2026" ou horodatage) en ms, minuit heure de Paris. */
+    fun parseDateMs(v: Any?): Long? {
+        val tz = java.util.TimeZone.getTimeZone("Europe/Paris")
+        fun ymd(y: Int, m: Int, d: Int): Long = java.util.Calendar.getInstance(tz).apply {
+            clear(); set(y, m - 1, d, 0, 0, 0)
+        }.timeInMillis
+        return when (v) {
+            is Number -> v.toLong().let { if (it in 1 until 10_000_000_000L) it * 1000 else it }.takeIf { it > 0 }
+            is String -> {
+                Regex("(\\d{4})-(\\d{2})-(\\d{2})").find(v)?.let { m ->
+                    val (y, mo, d) = m.destructured
+                    return ymd(y.toInt(), mo.toInt(), d.toInt())
+                }
+                Regex("(\\d{2})/(\\d{2})/(\\d{4})").find(v)?.let { m ->
+                    val (d, mo, y) = m.destructured
+                    return ymd(y.toInt(), mo.toInt(), d.toInt())
+                }
+                v.toDoubleOrNull()?.let { parseDateMs(it.toLong()) }
+            }
+            else -> null
+        }
+    }
+
+    /** Un mois avant [endMs] (périodes mensuelles des forfaits). */
+    fun oneMonthBefore(endMs: Long): Long = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/Paris")).apply {
+        timeInMillis = endMs
+        add(java.util.Calendar.MONTH, -1)
+    }.timeInMillis
+
     fun formatDate(v: Any?): String? {
         when (v) {
             is Number -> {

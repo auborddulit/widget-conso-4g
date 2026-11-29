@@ -16,6 +16,11 @@ class ParsersTest {
         assertEquals(73.84, r.usedGo!!, 0.01)
         assertEquals(150.0, r.totalGo!!, 0.01)
         assertEquals("02/12", r.resetDate)
+        assertEquals(J.parseDateMs("2026-11-02"), r.periodStart)
+        assertEquals(J.parseDateMs("2026-12-02"), r.periodEnd)
+        // Le 17/11 à minuit : 15 jours sur 30 écoulés
+        assertEquals(0.5, r.elapsedFraction(J.parseDateMs("2026-11-17")!!)!!, 0.001)
+        assertEquals(3, r.daysLeft(J.parseDateMs("2026-11-29")!!))
     }
 
     @Test
@@ -26,6 +31,9 @@ class ParsersTest {
         assertEquals(909.38 / 1024, r.usedGo!!, 0.001)
         assertEquals(150.0, r.totalGo!!, 0.01)
         assertEquals("27/12", r.resetDate)
+        // Remise à zéro le 27/12 (horodatage RED) ; début un mois avant
+        assertEquals("27/12", J.formatDate(r.periodEnd))
+        assertEquals("27/11", J.formatDate(r.periodStart))
     }
 
     @Test
@@ -35,5 +43,6 @@ class ParsersTest {
         assertEquals(1.0, J.toGo(1073741824.0, "O"), 1e-9)
         assertEquals(true, J.isDataUnit("Mo"))
         assertEquals(false, J.isDataUnit("eur"))
+        assertEquals(J.parseDateMs("2026-12-02"), J.parseDateMs("02/12/2026"))
     }
 }
