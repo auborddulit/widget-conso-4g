@@ -1,15 +1,19 @@
 package fr.auborddulit.widgetconso
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -17,18 +21,22 @@ import java.util.concurrent.atomic.AtomicBoolean
  * On capte le jeton soit dans l'URL de redirection, soit dans l'en-tête
  * "Authorization: Bearer" des appels faits par l'espace client.
  */
-class BytelLoginActivity : Activity() {
+class BytelLoginActivity : AppCompatActivity() {
     private val done = AtomicBoolean(false)
     private lateinit var prefs: Prefs
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_bytel_login)
         prefs = Prefs(this)
-        title = "Connexion Bouygues"
 
-        val web = WebView(this)
-        setContentView(web)
+        findViewById<View>(R.id.root).padForSystemBars()
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
+        val progress = findViewById<LinearProgressIndicator>(R.id.progress)
+
+        val web = findViewById<WebView>(R.id.web)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         // Certains sites refusent les WebView : on se présente comme Chrome mobile
@@ -43,7 +51,12 @@ class BytelLoginActivity : Activity() {
                 checkUrl(request.url.toString())
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                progress.visibility = View.VISIBLE
                 checkUrl(url)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                progress.visibility = View.GONE
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {

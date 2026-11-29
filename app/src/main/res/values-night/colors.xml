@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#FF1B222C</color>
+    <color name="w_text">#FFFFFFFF</color>
+    <color name="w_text_secondary">#B3FFFFFF</color>
+    <color name="w_bytel">#FF33B8E6</color>
+    <color name="w_red">#FFFF5A6A</color>
+    <color name="w_track">#33FFFFFF</color>
+    <color name="w_error">#FFFFB4AB</color>
+
+    <color name="seed_primary">#FF7FD0FF</color>
+    <color name="bytel_brand">#FF33B8E6</color>
+    <color name="red_brand">#FFFF5A6A</color>
+    <color name="preview_wall_start">#FF2B3550</color>
+    <color name="preview_wall_end">#FF4A3446</color>
+</resources>

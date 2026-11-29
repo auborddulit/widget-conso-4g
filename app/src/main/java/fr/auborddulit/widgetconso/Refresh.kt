@@ -54,13 +54,14 @@ class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        /** Actualisation automatique toutes les heures. */
+        /** Actualisation automatique, à la fréquence choisie dans l'apparence du widget. */
         fun schedule(context: Context) {
-            val req = PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS)
+            val minutes = Prefs(context).refreshMinutes.toLong().coerceAtLeast(15)
+            val req = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(netConstraint)
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+                .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         fun refreshNow(context: Context) {

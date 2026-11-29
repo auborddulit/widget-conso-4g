@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bytel">#009DCC</color>
-    <color name="red">#E2001A</color>
-    <color name="track">#33FFFFFF</color>
-    <color name="widget_bg">#E61B222C</color>
-    <color name="icon_bg">#1E2A3A</color>
+    <!-- Couleurs par défaut du widget (mode "couleurs des opérateurs", thème clair).
+         Le code les réapplique selon les réglages ; elles servent à l'aperçu du sélecteur de widgets. -->
+    <color name="w_bg">#FFF7F9FC</color>
+    <color name="w_text">#FF1A1C1E</color>
+    <color name="w_text_secondary">#FF5C6168</color>
+    <color name="w_bytel">#FF0090C8</color>
+    <color name="w_red">#FFE2001A</color>
+    <color name="w_track">#26808890</color>
+    <color name="w_error">#FFB3261E</color>
+
+    <color name="seed_primary">#FF00658A</color>
+    <color name="bytel_brand">#FF0090C8</color>
+    <color name="red_brand">#FFE2001A</color>
+    <color name="icon_bg">#FF1E2A3A</color>
+    <color name="preview_wall_start">#FF6A7FB5</color>
+    <color name="preview_wall_end">#FFB58FA8</color>
 </resources>

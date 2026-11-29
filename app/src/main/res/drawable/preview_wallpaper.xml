@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Faux fond d'écran derrière l'aperçu du widget -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <gradient
+        android:angle="135"
+        android:endColor="@color/preview_wall_end"
+        android:startColor="@color/preview_wall_start" />
+</shape>

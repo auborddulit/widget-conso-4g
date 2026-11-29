@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="w_padding_h">16dp</dimen>
+    <dimen name="w_padding_v">8dp</dimen>
+    <dimen name="w_row_gap">6dp</dimen>
+    <dimen name="w_name_width">68dp</dimen>
+    <dimen name="w_value_min_width">76dp</dimen>
+    <!-- nom (68) + marge de la barre (10) : aligne la ligne d'info sous la barre -->
+    <dimen name="w_info_indent">78dp</dimen>
+    <dimen name="w_radius">20dp</dimen>
+</resources>

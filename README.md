@@ -27,9 +27,12 @@ Le champ **Forfait (Go)** sert seulement si l'opérateur ne renvoie pas le total
 
 ## Utiliser le widget
 
-- Actualisation automatique toutes les heures.
-- Toucher les **barres** ou **↻** : actualiser tout de suite.
-- Toucher le **titre** : ouvrir l'app.
+- 4 × 1 cases : une ligne par opérateur (nom, barre, chiffres). Agrandi en hauteur, il affiche
+  aussi la date de renouvellement et l'heure de mise à jour.
+- Toucher le widget : actualiser tout de suite. Toucher un nom d'opérateur : ouvrir l'app.
+- Appui long → réglages (Android 12+), ou bouton **Apparence** dans l'app :
+  couleurs (opérateurs ou Material You), transparence du fond, chiffres (utilisé / restant / %),
+  fréquence d'actualisation (30 min à 6 h).
 
 ## Si ça ne marche pas
 
@@ -41,7 +44,9 @@ masqués). **Copier** ou **Partager** ce diagnostic suffit en général pour cor
 
 ## Technique
 
-- Kotlin, sans bibliothèque UI ; `RemoteViews` pour le widget, WorkManager pour l'actualisation.
+- Kotlin, Material 3 (couleurs dynamiques, bord à bord), WorkManager pour l'actualisation.
+- Widget en `RemoteViews` responsive (Android 12+), rayon d'angle système, couleurs jour/nuit,
+  activité de configuration `reconfigurable|configuration_optional`, ajout direct via `requestPinAppWidget`.
 - `BytelClient.kt` : OAuth2 implicite (`oauth2.bouyguestelecom.fr`), puis
   `api.bouyguestelecom.fr/personnes/{id}/contrats-signes` → lien `suiviConsoMobile`.
 - `RedClient.kt` : jeton CAS SFR (`createToken.json`) puis

@@ -20,6 +20,10 @@ enum class Operator(val key: String, val label: String) {
     RED("red", "RED by SFR"),
 }
 
+enum class ColorMode { OPERATOR, DYNAMIC }
+
+enum class NumberFormat { USED, REMAINING, PERCENT }
+
 /** Dernier état connu pour un opérateur. Les valeurs sont conservées en cas d'erreur. */
 data class ConsoResult(
     val usedGo: Double? = null,
@@ -146,6 +150,21 @@ class Prefs(context: Context) {
     var redTokenExpiry: Long
         get() = sp.getLong("red_token_exp", 0)
         set(v) = sp.edit().putLong("red_token_exp", v).apply()
+
+    // --- Apparence du widget ---
+    var widgetColorMode: ColorMode
+        get() = runCatching { ColorMode.valueOf(str("w_colors", ColorMode.OPERATOR.name)) }.getOrDefault(ColorMode.OPERATOR)
+        set(v) = putStr("w_colors", v.name)
+    /** Opacité du fond, 0 à 100 %. */
+    var widgetOpacity: Int
+        get() = sp.getInt("w_opacity", 90)
+        set(v) = sp.edit().putInt("w_opacity", v.coerceIn(0, 100)).apply()
+    var widgetFormat: NumberFormat
+        get() = runCatching { NumberFormat.valueOf(str("w_format", NumberFormat.USED.name)) }.getOrDefault(NumberFormat.USED)
+        set(v) = putStr("w_format", v.name)
+    var refreshMinutes: Int
+        get() = sp.getInt("refresh_min", 60)
+        set(v) = sp.edit().putInt("refresh_min", v).apply()
 
     // --- Résultats ---
     fun loadResult(op: Operator): ConsoResult? = ConsoResult.fromJson(sp.getString("result_${op.key}", null))
