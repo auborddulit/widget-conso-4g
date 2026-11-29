@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget compact : une ligne par opérateur, 1 case de haut -->
+<!-- Widget compact : une ligne par opérateur, 1 case de haut.
+     Grille 3 colonnes (noms | barres | chiffres) : chaque colonne prend la largeur de son texte le plus long,
+     les barres remplissent tout l'espace restant et gardent la même longueur. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -22,87 +24,101 @@
         android:paddingHorizontal="@dimen/w_padding_h"
         android:paddingVertical="@dimen/w_padding_v">
 
-        <LinearLayout
-            android:id="@+id/bytel_row"
-            android:layout_width="match_parent"
+    <GridLayout
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="3"
+        android:useDefaultMargins="false">
+
+        <TextView
+            android:id="@+id/bytel_name"
+            android:layout_row="0"
+            android:layout_column="0"
+            android:layout_gravity="start|center_vertical"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="120dp"
+            android:text="Bouygues"
+            android:textColor="@color/w_bytel"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/bytel_name"
-                android:layout_width="@dimen/w_name_width"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Bouygues"
-                android:textColor="@color/w_bytel"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+        <ProgressBar
+            android:id="@+id/bytel_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_row="0"
+            android:layout_column="1"
+            android:layout_columnWeight="1"
+            android:layout_gravity="fill_horizontal|center_vertical"
+            android:layout_width="0dp"
+            android:layout_height="8dp"
+            android:layout_marginHorizontal="10dp"
+            android:max="1000"
+            android:progress="490"
+            android:secondaryProgress="900"
+            android:progressDrawable="@drawable/bar_bytel" />
 
-            <ProgressBar
-                android:id="@+id/bytel_bar"
-                style="@android:style/Widget.ProgressBar.Horizontal"
-                android:layout_width="0dp"
-                android:layout_height="8dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_weight="1"
-                android:max="1000"
-                android:progress="490"
-                android:progressDrawable="@drawable/bar_bytel" />
-
-            <TextView
-                android:id="@+id/bytel_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:maxLines="1"
-                android:minWidth="@dimen/w_value_min_width"
-                android:text="73,8/150 Go"
-                android:textColor="@color/w_text"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/red_row"
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/bytel_value"
+            android:layout_row="0"
+            android:layout_column="2"
+            android:layout_gravity="end|center_vertical"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="73,8/150 Go"
+            android:textColor="@color/w_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/red_name"
+            android:layout_row="1"
+            android:layout_column="0"
+            android:layout_gravity="start|center_vertical"
             android:layout_marginTop="@dimen/w_row_gap"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="120dp"
+            android:text="RED"
+            android:textColor="@color/w_red"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/red_name"
-                android:layout_width="@dimen/w_name_width"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="RED"
-                android:textColor="@color/w_red"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+        <ProgressBar
+            android:id="@+id/red_bar"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_row="1"
+            android:layout_column="1"
+            android:layout_columnWeight="1"
+            android:layout_gravity="fill_horizontal|center_vertical"
+            android:layout_marginTop="@dimen/w_row_gap"
+            android:layout_width="0dp"
+            android:layout_height="8dp"
+            android:layout_marginHorizontal="10dp"
+            android:max="1000"
+            android:progress="6"
+            android:secondaryProgress="900"
+            android:progressDrawable="@drawable/bar_red" />
 
-            <ProgressBar
-                android:id="@+id/red_bar"
-                style="@android:style/Widget.ProgressBar.Horizontal"
-                android:layout_width="0dp"
-                android:layout_height="8dp"
-                android:layout_marginHorizontal="10dp"
-                android:layout_weight="1"
-                android:max="1000"
-                android:progress="6"
-                android:progressDrawable="@drawable/bar_red" />
-
-            <TextView
-                android:id="@+id/red_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:maxLines="1"
-                android:minWidth="@dimen/w_value_min_width"
-                android:text="0,9/150 Go"
-                android:textColor="@color/w_text"
-                android:textSize="13sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/red_value"
+            android:layout_row="1"
+            android:layout_column="2"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginTop="@dimen/w_row_gap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="0,9/150 Go"
+            android:textColor="@color/w_text"
+            android:textSize="13sp" />
+    </GridLayout>
     </LinearLayout>
 </FrameLayout>

@@ -171,7 +171,7 @@ object WidgetRenderer {
             barColors(barId, accent)
 
             v.setContentDescription(
-                if (op == Operator.BYTEL) R.id.bytel_row else R.id.red_row,
+                barId,
                 "$name : " + (if (used != null) "${fmt(used)} gigaoctets utilisés sur ${fmt(total)}" else "pas de données") +
                     (if (days != null && elapsed != null) ", ${(elapsed * 100).toInt()} % du mois écoulé, renouvellement dans $days jours" else "") +
                     (err?.let { ". $it" } ?: "")
@@ -201,8 +201,6 @@ object WidgetRenderer {
         val refresh = Intent(ctx, ConsoWidgetProvider::class.java).setAction(ConsoWidgetProvider.ACTION_REFRESH)
         val refreshPi = PendingIntent.getBroadcast(ctx, 0, refresh, flags)
         v.setOnClickPendingIntent(R.id.content, refreshPi)
-        v.setOnClickPendingIntent(R.id.bytel_row, refreshPi)
-        v.setOnClickPendingIntent(R.id.red_row, refreshPi)
         val openPi = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java), flags)
         v.setOnClickPendingIntent(R.id.bytel_name, openPi)
         v.setOnClickPendingIntent(R.id.red_name, openPi)
