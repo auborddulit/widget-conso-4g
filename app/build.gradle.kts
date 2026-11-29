@@ -18,24 +18,25 @@ android {
         versionName = "1.0.$buildNumber"
     }
 
+    // Clé de signature fournie par GitHub Actions (secrets KEYSTORE_BASE64 / KEYSTORE_PASSWORD).
+    // Sans elle (build local, fork), l'APK est signé avec la clé de debug et ne peut pas
+    // remplacer l'app officielle installée.
+    val keystoreFile = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        create("perso") {
-            // Clé de signature fixe : les mises à jour s'installent par-dessus
-            // sans devoir désinstaller l'app.
-            storeFile = rootProject.file(System.getenv("KEYSTORE_FILE") ?: "keystore/widgetconso.jks")
-            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "widgetconso"
-            keyAlias = System.getenv("KEY_ALIAS") ?: "widgetconso"
-            keyPassword = System.getenv("KEY_PASSWORD") ?: "widgetconso"
+        if (keystoreFile != null) {
+            create("perso") {
+                storeFile = keystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "widgetconso"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("perso")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("perso")
+            signingConfig = signingConfigs.findByName("perso") ?: signingConfigs.getByName("debug")
         }
     }
 

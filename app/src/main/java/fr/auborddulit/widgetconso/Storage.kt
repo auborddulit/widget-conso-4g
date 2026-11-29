@@ -85,6 +85,11 @@ data class ConsoResult(
 
 class NeedLoginException(msg: String) : Exception(msg)
 
+private val LOGIN_ERROR = Regex("connexion|connecté|identifiant", RegexOption.IGNORE_CASE)
+
+/** Vrai si l'erreur demande une (re)connexion de l'utilisateur. */
+val ConsoResult.needsLogin: Boolean get() = error?.let { LOGIN_ERROR.containsMatchIn(it) } == true
+
 /** Chiffrement AES-GCM avec une clé stockée dans l'Android Keystore (mot de passe, jetons). */
 object SecureBox {
     private const val ALIAS = "widgetconso_secret_key"
@@ -205,6 +210,24 @@ class Prefs(context: Context) {
     var refreshMinutes: Int
         get() = sp.getInt("refresh_min", 60)
         set(v) = sp.edit().putInt("refresh_min", v).apply()
+
+    // --- Alertes ---
+    var alertThresholds: Boolean
+        get() = sp.getBoolean("alert_thresholds", true)
+        set(v) = sp.edit().putBoolean("alert_thresholds", v).apply()
+    var alertPace: Boolean
+        get() = sp.getBoolean("alert_pace", true)
+        set(v) = sp.edit().putBoolean("alert_pace", v).apply()
+    var alertLogin: Boolean
+        get() = sp.getBoolean("alert_login", true)
+        set(v) = sp.edit().putBoolean("alert_login", v).apply()
+    /** Permission de notification déjà demandée une fois au démarrage. */
+    var notifAsked: Boolean
+        get() = sp.getBoolean("notif_asked", false)
+        set(v) = sp.edit().putBoolean("notif_asked", v).apply()
+    var alertsSent: Set<String>
+        get() = sp.getStringSet("alerts_sent", emptySet())?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("alerts_sent", v).apply()
 
     // --- Résultats ---
     fun loadResult(op: Operator): ConsoResult? = ConsoResult.fromJson(sp.getString("result_${op.key}", null))

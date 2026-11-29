@@ -1,11 +1,14 @@
 package fr.auborddulit.widgetconso
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -15,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +40,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var redQuota: TextInputEditText
     private lateinit var debugText: TextView
     private lateinit var refreshBtn: MaterialButton
+
+    private lateinit var alertsStatus: TextView
+
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        renderAlertsStatus()
+    }
 
     private val bytelLoginLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) refresh()
@@ -108,12 +118,62 @@ class MainActivity : AppCompatActivity() {
             renderStatus()
         }
 
+        // Alertes
+        alertsStatus = findViewById(R.id.alerts_status)
+        alertsStatus.setOnClickListener {
+            if (!Alerts.canNotify(this)) openNotificationSettings()
+        }
+        bindAlert(R.id.alert_thresholds, p.alertThresholds) { p.alertThresholds = it }
+        bindAlert(R.id.alert_pace, p.alertPace) { p.alertPace = it }
+        bindAlert(R.id.alert_login, p.alertLogin) { p.alertLogin = it }
+        if (!p.notifAsked && anyAlertOn()) {
+            p.notifAsked = true
+            askNotifications()
+        }
+
         RefreshWorker.schedule(this)
+    }
+
+    private fun anyAlertOn() = p.alertThresholds || p.alertPace || p.alertLogin
+
+    private fun bindAlert(id: Int, initial: Boolean, save: (Boolean) -> Unit) {
+        val sw = findViewById<MaterialSwitch>(id)
+        sw.isChecked = initial
+        sw.setOnCheckedChangeListener { _, on ->
+            save(on)
+            if (on) askNotifications()
+            renderAlertsStatus()
+        }
+    }
+
+    /** Android 13+ : permission demandée au moment où l'on active une alerte. */
+    private fun askNotifications() {
+        if (Alerts.canNotify(this)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun openNotificationSettings() {
+        startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        )
+    }
+
+    private fun renderAlertsStatus() {
+        alertsStatus.text = when {
+            !anyAlertOn() -> "Aucune alerte activée."
+            Alerts.canNotify(this) -> "Une notification au plus par alerte et par mois."
+            else -> "Notifications désactivées pour Conso 4G : touchez ici pour les autoriser."
+        }
     }
 
     override fun onResume() {
         super.onResume()
         renderStatus()
+        renderAlertsStatus()
         // Bouton "Ajouter à l'accueil" seulement si le lanceur le permet et qu'aucun widget n'est posé
         val mgr = getSystemService(AppWidgetManager::class.java)
         findViewById<MaterialButton>(R.id.btn_pin).visibility =

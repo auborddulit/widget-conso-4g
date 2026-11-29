@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône à thème (Android 13+) : une seule couleur, le système la recolore. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.35" android:pathData="M60,40h18a5,5 0,0 1,0 10h-18z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.35" android:pathData="M70,58h8a5,5 0,0 1,0 10h-8z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,40h30v10h-30a5,5 0,0 1,0 -10z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,58h40v10h-40a5,5 0,0 1,0 -10z" />
+</vector>

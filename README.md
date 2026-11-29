@@ -1,5 +1,11 @@
 # Conso 4G — widget Android Bouygues + RED by SFR
 
+> **Application non officielle.** Elle n'est ni affiliée, ni approuvée, ni soutenue par
+> Bouygues Telecom ou SFR / RED by SFR. Ces noms sont des marques de leurs propriétaires.
+> L'app interroge les mêmes services privés que les espaces client des opérateurs : ils peuvent
+> changer ou être restreints à tout moment, et leur usage par une app tierce n'est pas prévu par
+> les conditions d'utilisation des opérateurs. À utiliser à vos risques, pour vos propres lignes.
+
 Un widget d'écran d'accueil avec **deux barres de progression** : la conso data de la ligne
 Bouygues Telecom et celle de la ligne RED by SFR, récupérées directement depuis les espaces client.
 Les deux lignes peuvent être sur des téléphones différents : tout passe par Internet.
@@ -11,8 +17,15 @@ Les deux lignes peuvent être sur des téléphones différents : tout passe par 
 3. Ouvrir l'app **Conso 4G** et configurer les deux lignes (voir ci-dessous).
 4. Appui long sur l'écran d'accueil → **Widgets** → **Conso data Bouygues / RED**.
 
-Chaque push sur `main` recompile l'APK (GitHub Actions) et remplace la release `latest`.
+Chaque push sur `main` recompile l'APK (GitHub Actions), publie une version numérotée
+(`v1.0.N`, avec la liste des changements, pour pouvoir revenir en arrière) et met à jour `latest`.
 L'APK est toujours signé avec la même clé, donc les mises à jour s'installent par-dessus.
+
+### Clé de signature
+
+La clé n'est pas dans le dépôt : elle est lue dans deux secrets GitHub Actions,
+`KEYSTORE_BASE64` (le fichier `.jks` en base64) et `KEYSTORE_PASSWORD`.
+Sans ces secrets (fork, pull request), l'APK est signé avec une clé de debug et rien n'est publié.
 
 ## Configurer
 
@@ -24,6 +37,12 @@ jeton en arrière-plan. Si Bouygues coupe la session, le widget affiche « Recon
 Le mot de passe est chiffré avec une clé de l'Android Keystore.
 
 Le champ **Forfait (Go)** sert seulement si l'opérateur ne renvoie pas le total (150 Go et 130 Go par défaut).
+
+## Alertes
+
+Dans l'app, carte **Alertes** (notifications, au plus une par alerte et par mois) :
+80 % et 95 % du forfait utilisés, conso plus rapide que le mois (5 points d'écart ou plus),
+reconnexion nécessaire.
 
 ## Utiliser le widget
 
@@ -55,3 +74,12 @@ masqués). **Copier** ou **Partager** ce diagnostic suffit en général pour cor
   `selfcare-webservices.sfr.fr/infoconso-mobile-mid/.../conso/{ligne}`
   (d'après [sfrmobile-api](https://github.com/maelgangloff/sfrmobile-api)).
 - Compilation locale : `./gradlew assembleRelease` (JDK 17 et SDK Android requis).
+
+## Licence
+
+[GPL-3.0](LICENSE). Vous pouvez utiliser, modifier et redistribuer ce code ; toute version
+dérivée distribuée doit rester sous GPL-3.0 avec son code source.
+
+La partie RED by SFR s'appuie sur les travaux du projet
+[sfrmobile-api](https://github.com/maelgangloff/sfrmobile-api) (GPL-3.0), et la partie Bouygues
+sur un [script de Bertrand Martel](https://gist.github.com/bertrandmartel/71825d8be746e482b776a977e0f38e53).

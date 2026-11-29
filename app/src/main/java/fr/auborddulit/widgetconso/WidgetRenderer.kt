@@ -83,8 +83,7 @@ object WidgetRenderer {
 
     private fun time(ms: Long) = SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(ms))
 
-    private fun isLoginError(e: String) =
-        Regex("connexion|connecté|identifiant", RegexOption.IGNORE_CASE).containsMatchIn(e)
+    private fun isLoginError(e: String) = ConsoResult(error = e).needsLogin
 
     fun valueText(used: Double?, total: Double, format: NumberFormat): String {
         if (used == null) return "— Go"

@@ -20,12 +20,12 @@ object Refresher {
     /** Interroge les deux opérateurs puis met à jour le widget. Appel bloquant (réseau). */
     fun refreshAll(context: Context) = synchronized(lock) {
         val p = Prefs(context)
-        refreshOne(p, Operator.BYTEL) { BytelClient.fetch(p) }
-        refreshOne(p, Operator.RED) { RedClient.fetch(p) }
+        refreshOne(context, p, Operator.BYTEL) { BytelClient.fetch(p) }
+        refreshOne(context, p, Operator.RED) { RedClient.fetch(p) }
         ConsoWidgetProvider.updateAll(context)
     }
 
-    private fun refreshOne(p: Prefs, op: Operator, block: () -> ConsoResult) {
+    private fun refreshOne(context: Context, p: Prefs, op: Operator, block: () -> ConsoResult) {
         val prev = p.loadResult(op) ?: ConsoResult()
         val r = try {
             block()
@@ -37,6 +37,11 @@ object Refresher {
             prev.copy(error = e.message ?: e.javaClass.simpleName)
         }
         p.saveResult(op, r)
+        try {
+            Alerts.process(context, p, op, r)
+        } catch (e: Exception) {
+            p.log(op, "Alerte non envoyée : ${e.message}")
+        }
     }
 }
 
