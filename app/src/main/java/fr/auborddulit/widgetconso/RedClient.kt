@@ -1,6 +1,7 @@
 package fr.auborddulit.widgetconso
 
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.Locale
@@ -80,51 +81,105 @@ object RedClient {
         return parseConso(rep, p.redQuotaGo)
     }
 
-    private val dataRe = Regex("data|internet|go\\b", RegexOption.IGNORE_CASE)
-    private val roamingRe = Regex("europe|etranger|étranger|international|roaming|monde",RegexOption.IGNORE_CASE)
 
-    private fun consoGo(o: JSONObject?): Double? {
+    private val dataRe = Regex("data|internet", RegexOption.IGNORE_CASE)
+    private val roamingRe = Regex("europe|etranger|étranger|international|roaming|monde", RegexOption.IGNORE_CASE)
+
+    /** Quantité de données en Go, ou null si l'unité n'est pas une unité de données. */
+    private fun valGo(o: JSONObject?): Double? {
         if (o == null) return null
+        val unit = o.optString("unite")
+        if (!J.isDataUnit(unit)) return null
         val q = J.num(o.opt("quantite")) ?: J.num(o.opt("valeur")) ?: return null
-        return J.toGo(q, o.optString("unite"))
+        return J.toGo(q, unit)
     }
 
-    fun parseConso(rep: JSONObject, quotaGo: Double): ConsoResult {
-        data class Cand(val used: Double?, val total: Double?, val roaming: Boolean)
+    private fun JSONArray?.objects(): List<JSONObject> =
+        if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
-        val cands = mutableListOf<Cand>()
-        J.walk(rep) { obj, ctx ->
-            val jauge = obj.optJSONObject("jauge") ?: return@walk
-            val ctxText = ctx.joinToString(" ").lowercase(Locale.ROOT)
-            if (!dataRe.containsMatchIn(ctxText)) return@walk
-            val min = consoGo(jauge.optJSONObject("min"))
-            val max = consoGo(jauge.optJSONObject("max"))
-            cands += Cand(min, max, roamingRe.containsMatchIn(ctxText))
+    /** Tous les "items" d'une zone, sous-zones comprises. */
+    private fun itemsOf(zone: JSONObject): List<JSONObject> =
+        zone.optJSONArray("items").objects() + zone.optJSONArray("sousZones").objects().flatMap { itemsOf(it) }
+
+    private fun isDataItem(item: JSONObject): Boolean {
+        val label = item.optString("code") + " " + item.optString("titre")
+        if (dataRe.containsMatchIn(label)) return true
+        return item.optJSONArray("encours").objects().any {
+            it.optJSONObject("jauge")?.optString("categorie").equals("DATA", true)
         }
-        // Repli : un compteur "conso" dans une rubrique Internet, sans jauge
-        if (cands.isEmpty()) {
-            J.walk(rep) { obj, ctx ->
-                val c = obj.optJSONObject("conso") ?: return@walk
-                val ctxText = ctx.joinToString(" ").lowercase(Locale.ROOT)
-                if (!dataRe.containsMatchIn(ctxText)) return@walk
-                cands += Cand(consoGo(c), null, roamingRe.containsMatchIn(ctxText))
+    }
+
+    /**
+     * Lit un item "Internet mobile" : conso et plafond viennent du texte
+     * "<conso> / <plafond> utilisé(s)". La jauge ne donne que le plafond (max)
+     * et le pourcentage consommé (seuil) ; son "min" vaut toujours 0.
+     */
+    private fun itemUsage(item: JSONObject): Pair<Double?, Double?> {
+        var used: Double? = null
+        var total: Double? = null
+        var pct: Double? = null
+        for (e in item.optJSONArray("encours").objects()) {
+            for (v in e.optJSONObject("texte")?.optJSONArray("valeurs").objects()) {
+                val nom = v.optString("nom").lowercase(Locale.ROOT)
+                when {
+                    nom.contains("conso") -> valGo(v)?.let { used = it }
+                    nom.contains("plafond") -> valGo(v)?.let { total = it }
+                }
+            }
+            e.optJSONObject("jauge")?.let { j ->
+                if (total == null) total = valGo(j.optJSONObject("max"))
+                pct = J.num(j.opt("seuil"))
             }
         }
-        val best = cands.firstOrNull { !it.roaming && it.used != null }
-            ?: cands.firstOrNull { it.used != null }
-            ?: throw Exception("Conso data RED introuvable (voir journal)")
+        val t = total
+        val p = pct
+        if (used == null && t != null && p != null) used = t * p / 100
+        if (used == null) used = valGo(item.optJSONObject("conso"))
+        return used to total
+    }
 
-        var used = best.used!!
-        var total = best.total?.takeIf { it > 0 } ?: quotaGo
-        if (used > total && best.total != null) {
-            // Jauge dans l'autre sens
-            val tmp = used; used = total; total = tmp
+    /**
+     * Additionne toutes les enveloppes Internet "En France" (forfait + bonus éventuels),
+     * en ignorant la rubrique "Depuis l'international" qui répète les mêmes compteurs.
+     */
+    fun parseConso(rep: JSONObject, quotaGo: Double): ConsoResult {
+        val zones = rep.optJSONArray("zones").objects()
+        val france = zones.filter {
+            it.optString("code").equals("EN_FRANCE", true) ||
+                (it.optString("titre").contains("France", true) && !roamingRe.containsMatchIn(it.optString("titre")))
+        }.ifEmpty {
+            zones.filter { z -> !roamingRe.containsMatchIn(z.optString("code") + " " + z.optString("titre")) }
         }
+
+        var used = 0.0
+        var total = 0.0
+        var found = false
+        for (item in france.flatMap { itemsOf(it) }.filter { isDataItem(it) }) {
+            if (item.optBoolean("illimite")) continue
+            val (u, t) = itemUsage(item)
+            if (u == null && t == null) continue
+            u?.let { used += it; found = true }
+            t?.let { total += it }
+        }
+        if (!found) throw Exception("Conso data RED introuvable (voir journal)")
+
         return ConsoResult(
             usedGo = used,
-            totalGo = total,
-            resetDate = J.findResetDate(rep, listOf("dateFinPeriode")),
+            totalGo = if (total > 0) total else quotaGo,
+            resetDate = resetDate(rep),
             updatedAt = System.currentTimeMillis(),
         )
+    }
+
+    /** "Votre forfait sera remis à zéro le 27/12" (dateFinPeriode est souvent périmée). */
+    private fun resetDate(rep: JSONObject): String? {
+        for (r in rep.optJSONArray("reinitialisationForfait").objects()) {
+            for (v in r.optJSONObject("texte")?.optJSONArray("valeurs").objects()) {
+                if (!v.optString("nom").contains("raz", true)) continue
+                Regex("\\d{2}/\\d{2}").find(v.optString("libelle"))?.let { return it.value }
+                J.formatDate(v.opt("compteur"))?.let { return it }
+            }
+        }
+        return J.findResetDate(rep, listOf("dateFinPeriode"))
     }
 }

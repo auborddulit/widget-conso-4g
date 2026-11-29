@@ -25,7 +25,7 @@ jobs:
       - name: Compiler l'APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
 
       - name: Renommer l'APK
         run: cp app/build/outputs/apk/release/app-release.apk ConsoWidget.apk

@@ -165,8 +165,10 @@ object BytelClient {
     fun parseConso(root: Any?, quotaGo: Double): ConsoResult {
         val compteurs = J.findKey(root, "compteursConsoDATA")
         val obj: JSONObject? = when (compteurs) {
-            is JSONArray -> (0 until compteurs.length()).mapNotNull { compteurs.optJSONObject(it) }
-                .firstOrNull { it.has("quantiteConsommee") } ?: compteurs.optJSONObject(0)
+            is JSONArray -> pickMainCounter(
+                (0 until compteurs.length()).mapNotNull { compteurs.optJSONObject(it) }
+                    .filter { it.has("quantiteConsommee") }
+            )
             is JSONObject -> compteurs
             else -> null
         } ?: J.findObjectWithKey(root, "quantiteConsommee")
@@ -179,8 +181,17 @@ object BytelClient {
         return ConsoResult(
             usedGo = used,
             totalGo = total,
-            resetDate = J.findResetDate(root),
+            resetDate = J.findResetDate(root, listOf("dateReinitialisation")),
             updatedAt = System.currentTimeMillis(),
         )
     }
+
+    /**
+     * Plusieurs compteurs possibles (ex. compteur "ADDITIONNELLE" Europe/DOM à 0).
+     * On garde le compteur PRINCIPALE, sinon celui de plus haute priorité (1), sinon le plus gros.
+     */
+    private fun pickMainCounter(list: List<JSONObject>): JSONObject? =
+        list.firstOrNull { it.optString("type").equals("PRINCIPALE", true) }
+            ?: list.filter { it.has("priorite") }.minByOrNull { it.optInt("priorite", 99) }
+            ?: list.maxByOrNull { J.num(it.opt("quantiteTotale")) ?: 0.0 }
 }

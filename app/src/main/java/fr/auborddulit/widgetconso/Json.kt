@@ -69,14 +69,28 @@ object J {
         else -> null
     }
 
-    /** Convertit une quantité en Go (1 Go = 1024 Mo, comme les opérateurs). */
+    private val dataUnits = setOf(
+        "o", "octet", "octets", "b",
+        "ko", "kb", "kio", "kilo",
+        "mo", "mb", "mio", "mega",
+        "go", "gb", "gio", "giga", "gega",
+        "to", "tb", "tio", "tera",
+    )
+
+    /** Vrai si l'unité est une quantité de données (et pas des euros, des dates…). */
+    fun isDataUnit(unit: String?): Boolean = (unit ?: "").trim().lowercase(Locale.ROOT) in dataUnits
+
+    /**
+     * Convertit une quantité en Go (1 Go = 1024 Mo, comme les opérateurs).
+     * Gère "Go", "GB", "giga", "gega" (sic, SFR), "mega", "O" (octets, Bouygues)…
+     */
     fun toGo(value: Double, unit: String?): Double {
         val u = (unit ?: "").trim().lowercase(Locale.ROOT)
-        return when {
-            u.startsWith("to") || u.startsWith("tb") -> value * 1024
-            u.startsWith("go") || u.startsWith("gb") || u.startsWith("gi") -> value
-            u.startsWith("mo") || u.startsWith("mb") || u.startsWith("mi") -> value / 1024
-            u.startsWith("ko") || u.startsWith("kb") || u.startsWith("ki") -> value / (1024.0 * 1024)
+        return when (u.firstOrNull()) {
+            't' -> value * 1024
+            'g' -> value
+            'm' -> value / 1024
+            'k' -> value / (1024.0 * 1024)
             else -> value / (1024.0 * 1024 * 1024) // octets
         }
     }
