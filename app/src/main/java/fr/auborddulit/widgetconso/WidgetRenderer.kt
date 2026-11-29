@@ -8,6 +8,7 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
 import android.util.SizeF
+import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import java.text.SimpleDateFormat
@@ -121,6 +122,12 @@ object WidgetRenderer {
             else v.setInt(viewId, method, pick(now))
         }
 
+        /** Teinte d'une barre secondaire (repère, barre du temps), Android 12+. */
+        fun tint(id: Int, method: String, pick: (Palette) -> Int) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+            v.setColorStateList(id, method, ColorStateList.valueOf(pick(day)), ColorStateList.valueOf(pick(night)))
+        }
+
         fun barColors(barId: Int, pick: (Palette) -> Int) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return // < Android 12 : couleurs du drawable
             v.setColorStateList(
@@ -141,9 +148,11 @@ object WidgetRenderer {
         color(R.id.bg, "setColorFilter") { it.bg }
         v.setInt(R.id.bg, "setImageAlpha", (p.widgetOpacity * 255 / 100).coerceIn(0, 255))
 
+        val marker = p.timeMarker
+
         fun fill(
-            op: Operator, name: String, nameId: Int, barId: Int, valueId: Int, infoId: Int,
-            quota: Double, accent: (Palette) -> Int,
+            op: Operator, name: String, nameId: Int, barId: Int, tickId: Int, timeId: Int,
+            valueId: Int, infoId: Int, quota: Double, accent: (Palette) -> Int,
         ) {
             val r = p.loadResult(op)
             val used = r?.usedGo
@@ -152,9 +161,19 @@ object WidgetRenderer {
 
             val progress = if (used != null && total > 0) ((used / total) * 1000).toInt().coerceIn(0, 1000) else 0
             v.setProgressBar(barId, 1000, progress, false)
-            // Temps écoulé depuis le début du forfait : teinte claire derrière la conso
+            // Temps écoulé depuis le début du forfait : repère, barre fine ou teinte claire
             val elapsed = r?.elapsedFraction()
-            v.setInt(barId, "setSecondaryProgress", ((elapsed ?: 0.0) * 1000).toInt())
+            val elapsedLevel = ((elapsed ?: 0.0) * 1000).toInt().coerceIn(0, 1000)
+            v.setInt(barId, "setSecondaryProgress", if (marker == TimeMarker.TINT) elapsedLevel else 0)
+            val showTick = marker == TimeMarker.TICK && elapsed != null
+            v.setViewVisibility(tickId, if (showTick) View.VISIBLE else View.INVISIBLE)
+            v.setProgressBar(tickId, 1000, elapsedLevel.coerceAtLeast(1), false)
+            tint(tickId, "setProgressTintList") { it.text }
+            val showTime = marker == TimeMarker.BAR && elapsed != null
+            v.setViewVisibility(timeId, if (showTime) View.VISIBLE else View.GONE)
+            v.setProgressBar(timeId, 1000, elapsedLevel, false)
+            tint(timeId, "setProgressTintList") { it.textSecondary }
+            tint(timeId, "setProgressBackgroundTintList") { it.track }
             v.setTextViewText(nameId, name)
             val days = r?.daysLeft()
 
@@ -193,8 +212,14 @@ object WidgetRenderer {
             }
         }
 
-        fill(Operator.BYTEL, p.bytelName, R.id.bytel_name, R.id.bytel_bar, R.id.bytel_value, R.id.bytel_info, p.bytelQuotaGo) { it.bytel }
-        fill(Operator.RED, p.redName, R.id.red_name, R.id.red_bar, R.id.red_value, R.id.red_info, p.redQuotaGo) { it.red }
+        fill(
+            Operator.BYTEL, p.bytelName, R.id.bytel_name, R.id.bytel_bar, R.id.bytel_tick, R.id.bytel_time,
+            R.id.bytel_value, R.id.bytel_info, p.bytelQuotaGo,
+        ) { it.bytel }
+        fill(
+            Operator.RED, p.redName, R.id.red_name, R.id.red_bar, R.id.red_tick, R.id.red_time,
+            R.id.red_value, R.id.red_info, p.redQuotaGo,
+        ) { it.red }
 
         // Toucher le widget : actualiser. Toucher un nom d'opérateur : ouvrir l'app.
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

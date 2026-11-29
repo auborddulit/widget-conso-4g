@@ -3,5 +3,7 @@
     <dimen name="w_padding_h">16dp</dimen>
     <dimen name="w_padding_v">8dp</dimen>
     <dimen name="w_row_gap">6dp</dimen>
+    <!-- espace entre les textes et les barres -->
+    <dimen name="w_text_gap">10dp</dimen>
     <dimen name="w_radius">20dp</dimen>
 </resources>

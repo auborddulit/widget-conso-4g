@@ -24,6 +24,9 @@ enum class ColorMode { OPERATOR, DYNAMIC, CUSTOM }
 
 enum class NumberFormat { USED, REMAINING, PERCENT }
 
+/** Affichage du temps écoulé du forfait dans le widget. */
+enum class TimeMarker { TICK, BAR, TINT, NONE }
+
 /** Dernier état connu pour un opérateur. Les valeurs sont conservées en cas d'erreur. */
 data class ConsoResult(
     val usedGo: Double? = null,
@@ -196,6 +199,9 @@ class Prefs(context: Context) {
     var redColor: Int
         get() = sp.getInt("w_color_red", 0xFFE2001A.toInt())
         set(v) = sp.edit().putInt("w_color_red", v).apply()
+    var timeMarker: TimeMarker
+        get() = runCatching { TimeMarker.valueOf(str("w_time", TimeMarker.TICK.name)) }.getOrDefault(TimeMarker.TICK)
+        set(v) = putStr("w_time", v.name)
     var refreshMinutes: Int
         get() = sp.getInt("refresh_min", 60)
         set(v) = sp.edit().putInt("refresh_min", v).apply()

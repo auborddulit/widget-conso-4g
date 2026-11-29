@@ -118,6 +118,31 @@ class WidgetConfigActivity : AppCompatActivity() {
             applyChanges()
         }
 
+        // Temps écoulé du forfait
+        val timeIds = mapOf(
+            TimeMarker.TICK to R.id.t_tick, TimeMarker.BAR to R.id.t_bar,
+            TimeMarker.TINT to R.id.t_tint, TimeMarker.NONE to R.id.t_none,
+        )
+        val timeHint = findViewById<TextView>(R.id.time_hint)
+        fun describeTime(m: TimeMarker) {
+            timeHint.text = when (m) {
+                TimeMarker.TICK -> "Un trait marque la date du jour dans la barre : si la conso le dépasse, vous consommez plus vite que le mois."
+                TimeMarker.BAR -> "Une fine barre sous chaque barre de conso montre la part du mois écoulée : comparez les deux longueurs."
+                TimeMarker.TINT -> "La partie claire de chaque barre montre le temps écoulé du forfait."
+                TimeMarker.NONE -> "Pas d'indication du temps écoulé."
+            }
+        }
+        val timeGroup = findViewById<MaterialButtonToggleGroup>(R.id.time_group)
+        timeGroup.check(timeIds.getValue(p.timeMarker))
+        describeTime(p.timeMarker)
+        timeGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val m = timeIds.entries.first { it.value == id }.key
+            p.timeMarker = m
+            describeTime(m)
+            applyChanges()
+        }
+
         // Fréquence d'actualisation
         val freqs = mapOf(R.id.r30 to 30, R.id.r60 to 60, R.id.r180 to 180, R.id.r360 to 360)
         val refresh = findViewById<MaterialButtonToggleGroup>(R.id.refresh_group)

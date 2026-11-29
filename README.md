@@ -33,8 +33,8 @@ Le champ **Forfait (Go)** sert seulement si l'opérateur ne renvoie pas le total
 - Appui long → réglages (Android 12+), ou bouton **Apparence** dans l'app :
   couleurs (opérateurs, Material You ou une couleur perso par ligne), noms affichés,
   transparence du fond, chiffres (utilisé / restant / %), fréquence d'actualisation (30 min à 6 h).
-- La partie claire de chaque barre montre le temps écoulé du forfait : si la couleur vive
-  la dépasse, la conso va plus vite que le mois.
+- Temps écoulé du forfait, au choix : un **repère** (trait à la date du jour dans la barre),
+  une **barre** fine sous la conso, une **teinte** claire dans la barre, ou rien.
 
 ## Si ça ne marche pas
 
