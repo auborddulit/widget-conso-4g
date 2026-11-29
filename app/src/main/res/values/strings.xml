@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Conso 4G</string>
+    <string name="widget_name">Conso data Bouygues / RED</string>
+    <string name="widget_description">Deux barres : conso data Bouygues et RED by SFR</string>
+</resources>

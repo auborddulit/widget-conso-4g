@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deux barres de progression stylisées (zone utile 66x66 au centre de 108x108) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- pistes -->
+    <path android:fillColor="#33FFFFFF" android:pathData="M30,40h48a5,5 0,0 1,0 10h-48a5,5 0,0 1,0 -10z" />
+    <path android:fillColor="#33FFFFFF" android:pathData="M30,58h48a5,5 0,0 1,0 10h-48a5,5 0,0 1,0 -10z" />
+    <!-- Bouygues -->
+    <path android:fillColor="#009DCC" android:pathData="M30,40h30a5,5 0,0 1,0 10h-30a5,5 0,0 1,0 -10z" />
+    <!-- RED -->
+    <path android:fillColor="#E2001A" android:pathData="M30,58h40a5,5 0,0 1,0 10h-40a5,5 0,0 1,0 -10z" />
+</vector>

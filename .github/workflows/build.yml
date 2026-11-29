@@ -1,0 +1,47 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compiler l'APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Renommer l'APK
+        run: cp app/build/outputs/apk/release/app-release.apk ConsoWidget.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ConsoWidget-apk
+          path: ConsoWidget.apk
+
+      - name: Publier dans la release "latest"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest ConsoWidget.apk \
+            --target "${GITHUB_SHA}" \
+            --title "Conso 4G — build ${GITHUB_RUN_NUMBER}" \
+            --notes "APK prêt à installer (depuis le téléphone : touchez ConsoWidget.apk ci-dessous). Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."

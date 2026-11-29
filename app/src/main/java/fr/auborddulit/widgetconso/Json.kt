@@ -1,0 +1,121 @@
+package fr.auborddulit.widgetconso
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Petits outils pour fouiller des réponses JSON dont la structure exacte peut changer. */
+object J {
+    fun parse(body: String): Any? = try {
+        val t = body.trim()
+        when {
+            t.startsWith("{") -> JSONObject(t)
+            t.startsWith("[") -> JSONArray(t)
+            else -> null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Première valeur trouvée pour [key], n'importe où dans l'arbre. */
+    fun findKey(node: Any?, key: String): Any? {
+        when (node) {
+            is JSONObject -> {
+                if (node.has(key)) return node.get(key)
+                for (k in node.keys()) findKey(node.opt(k), key)?.let { return it }
+            }
+            is JSONArray -> for (i in 0 until node.length()) findKey(node.opt(i), key)?.let { return it }
+        }
+        return null
+    }
+
+    /** Premier objet qui contient la clé [key]. */
+    fun findObjectWithKey(node: Any?, key: String): JSONObject? {
+        when (node) {
+            is JSONObject -> {
+                if (node.has(key)) return node
+                for (k in node.keys()) findObjectWithKey(node.opt(k), key)?.let { return it }
+            }
+            is JSONArray -> for (i in 0 until node.length()) findObjectWithKey(node.opt(i), key)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * Parcourt tous les objets. [context] contient les "code"/"titre"/"libelle" des objets parents
+     * (utile pour savoir si on est dans une rubrique "Internet" ou "Europe").
+     */
+    fun walk(node: Any?, context: List<String> = emptyList(), visit: (JSONObject, List<String>) -> Unit) {
+        when (node) {
+            is JSONObject -> {
+                val own = listOf("code", "titre", "libelle", "nom", "type")
+                    .mapNotNull { k -> (node.opt(k) as? String)?.takeIf { it.isNotBlank() } }
+                val ctx = context + own
+                visit(node, ctx)
+                for (k in node.keys()) {
+                    val v = node.opt(k)
+                    if (v is JSONObject || v is JSONArray) walk(v, ctx + k, visit)
+                }
+            }
+            is JSONArray -> for (i in 0 until node.length()) walk(node.opt(i), context, visit)
+        }
+    }
+
+    fun num(v: Any?): Double? = when (v) {
+        is Number -> v.toDouble()
+        is String -> v.replace(",", ".").replace(Regex("[^0-9.\\-]"), "").toDoubleOrNull()
+        else -> null
+    }
+
+    /** Convertit une quantité en Go (1 Go = 1024 Mo, comme les opérateurs). */
+    fun toGo(value: Double, unit: String?): Double {
+        val u = (unit ?: "").trim().lowercase(Locale.ROOT)
+        return when {
+            u.startsWith("to") || u.startsWith("tb") -> value * 1024
+            u.startsWith("go") || u.startsWith("gb") || u.startsWith("gi") -> value
+            u.startsWith("mo") || u.startsWith("mb") || u.startsWith("mi") -> value / 1024
+            u.startsWith("ko") || u.startsWith("kb") || u.startsWith("ki") -> value / (1024.0 * 1024)
+            else -> value / (1024.0 * 1024 * 1024) // octets
+        }
+    }
+
+    /** Cherche une date de renouvellement / fin de période et la renvoie au format jj/mm. */
+    fun findResetDate(root: Any?, preferredKeys: List<String> = emptyList()): String? {
+        for (k in preferredKeys) formatDate(findKey(root, k))?.let { return it }
+        var found: String? = null
+        walk(root) { obj, _ ->
+            if (found != null) return@walk
+            for (k in obj.keys()) {
+                val lk = k.lowercase(Locale.ROOT)
+                if (lk.contains("date") &&
+                    (lk.contains("renouvel") || lk.contains("fin") || lk.contains("prochain") || lk.contains("reinit"))
+                ) {
+                    formatDate(obj.opt(k))?.let { found = it; return@walk }
+                }
+            }
+        }
+        return found
+    }
+
+    fun formatDate(v: Any?): String? {
+        when (v) {
+            is Number -> {
+                val ms = v.toLong().let { if (it < 10_000_000_000L) it * 1000 else it }
+                if (ms <= 0) return null
+                return SimpleDateFormat("dd/MM", Locale.FRANCE).format(Date(ms))
+            }
+            is String -> {
+                Regex("(\\d{4})-(\\d{2})-(\\d{2})").find(v)?.let { m ->
+                    return "${m.groupValues[3]}/${m.groupValues[2]}"
+                }
+                Regex("(\\d{2})/(\\d{2})/(\\d{2,4})").find(v)?.let { m ->
+                    return "${m.groupValues[1]}/${m.groupValues[2]}"
+                }
+                v.toLongOrNull()?.let { return formatDate(it) }
+            }
+        }
+        return null
+    }
+}
