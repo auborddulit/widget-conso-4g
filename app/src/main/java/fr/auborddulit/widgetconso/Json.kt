@@ -142,12 +142,39 @@ object J {
         add(java.util.Calendar.MONTH, -1)
     }.timeInMillis
 
+    /**
+     * Période en cours, recalée si la date de renouvellement annoncée est déjà passée.
+     * Le jour du renouvellement, les opérateurs remettent le compteur à zéro mais renvoient
+     * parfois encore les dates de la période précédente : on avance alors d'un mois.
+     * Renvoie (début, fin, recalée ?).
+     */
+    fun currentPeriod(start: Long?, end: Long?, now: Long): Triple<Long?, Long?, Boolean> {
+        if (end == null) return Triple(start, null, false)
+        var s = start ?: oneMonthBefore(end)
+        var e = end
+        var rolled = false
+        var guard = 0
+        while (e <= now && guard++ < 24) {
+            s = e
+            e = oneMonthAfter(e)
+            rolled = true
+        }
+        return Triple(s, e, rolled)
+    }
+
+    fun oneMonthAfter(ms: Long): Long = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/Paris")).apply {
+        timeInMillis = ms
+        add(java.util.Calendar.MONTH, 1)
+    }.timeInMillis
+
     fun formatDate(v: Any?): String? {
         when (v) {
             is Number -> {
                 val ms = v.toLong().let { if (it < 10_000_000_000L) it * 1000 else it }
                 if (ms <= 0) return null
-                return SimpleDateFormat("dd/MM", Locale.FRANCE).format(Date(ms))
+                return SimpleDateFormat("dd/MM", Locale.FRANCE)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("Europe/Paris") }
+                    .format(Date(ms))
             }
             is String -> {
                 Regex("(\\d{4})-(\\d{2})-(\\d{2})").find(v)?.let { m ->

@@ -162,7 +162,7 @@ object BytelClient {
         return parseConso(J.parse(body), p.bytelQuotaGo)
     }
 
-    fun parseConso(root: Any?, quotaGo: Double): ConsoResult {
+    fun parseConso(root: Any?, quotaGo: Double, now: Long = System.currentTimeMillis()): ConsoResult {
         val compteurs = J.findKey(root, "compteursConsoDATA")
         val obj: JSONObject? = when (compteurs) {
             is JSONArray -> pickMainCounter(
@@ -179,13 +179,15 @@ object BytelClient {
             ?: throw Exception("Quantité consommée Bouygues illisible")
         val total = J.num(obj.opt("quantiteTotale"))?.takeIf { it > 0 }?.let { J.toGo(it, unit) } ?: quotaGo
         val end = J.parseDateMs(J.findKey(root, "dateReinitialisation"))
+        val start = J.parseDateMs(J.findKey(root, "dateDebutConso"))
+        val (periodStart, periodEnd, rolled) = J.currentPeriod(start, end, now)
         return ConsoResult(
             usedGo = used,
             totalGo = total,
-            resetDate = J.findResetDate(root, listOf("dateReinitialisation")),
-            updatedAt = System.currentTimeMillis(),
-            periodStart = J.parseDateMs(J.findKey(root, "dateDebutConso")) ?: end?.let { J.oneMonthBefore(it) },
-            periodEnd = end,
+            resetDate = if (rolled) J.formatDate(periodEnd) else J.findResetDate(root, listOf("dateReinitialisation")),
+            updatedAt = now,
+            periodStart = periodStart,
+            periodEnd = periodEnd,
         )
     }
 

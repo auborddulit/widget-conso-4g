@@ -142,7 +142,7 @@ object RedClient {
      * Additionne toutes les enveloppes Internet "En France" (forfait + bonus éventuels),
      * en ignorant la rubrique "Depuis l'international" qui répète les mêmes compteurs.
      */
-    fun parseConso(rep: JSONObject, quotaGo: Double): ConsoResult {
+    fun parseConso(rep: JSONObject, quotaGo: Double, now: Long = System.currentTimeMillis()): ConsoResult {
         val zones = rep.optJSONArray("zones").objects()
         val france = zones.filter {
             it.optString("code").equals("EN_FRANCE", true) ||
@@ -163,14 +163,15 @@ object RedClient {
         }
         if (!found) throw Exception("Conso data RED introuvable (voir journal)")
 
-        val (label, endMs) = resetInfo(rep)
+        val (label, endMs) = resetInfo(rep, now)
+        val (periodStart, periodEnd, rolled) = J.currentPeriod(null, endMs, now)
         return ConsoResult(
             usedGo = used,
             totalGo = if (total > 0) total else quotaGo,
-            resetDate = label,
-            updatedAt = System.currentTimeMillis(),
-            periodStart = endMs?.let { J.oneMonthBefore(it) },
-            periodEnd = endMs,
+            resetDate = if (rolled) J.formatDate(periodEnd) else label,
+            updatedAt = now,
+            periodStart = periodStart,
+            periodEnd = periodEnd,
         )
     }
 
@@ -178,7 +179,7 @@ object RedClient {
      * "Votre forfait sera remis à zéro le 27/12" : libellé jj/mm + horodatage (ms).
      * dateFinPeriode est souvent périmée, elle ne sert qu'en dernier recours.
      */
-    private fun resetInfo(rep: JSONObject): Pair<String?, Long?> {
+    private fun resetInfo(rep: JSONObject, now: Long): Pair<String?, Long?> {
         for (r in rep.optJSONArray("reinitialisationForfait").objects()) {
             for (v in r.optJSONObject("texte")?.optJSONArray("valeurs").objects()) {
                 if (!v.optString("nom").contains("raz", true)) continue
@@ -188,7 +189,7 @@ object RedClient {
                 if (label != null || ms != null) return label to ms
             }
         }
-        val end = J.parseDateMs(rep.opt("dateFinPeriode"))?.takeIf { it > System.currentTimeMillis() - 86_400_000L }
+        val end = J.parseDateMs(rep.opt("dateFinPeriode"))?.takeIf { it > now - 86_400_000L }
         return J.findResetDate(rep, listOf("dateFinPeriode")) to end
     }
 }
