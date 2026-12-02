@@ -150,8 +150,8 @@ object J {
      */
     fun currentPeriod(start: Long?, end: Long?, now: Long): Triple<Long?, Long?, Boolean> {
         if (end == null) return Triple(start, null, false)
-        var s = start ?: oneMonthBefore(end)
-        var e = end
+        var s: Long = start ?: oneMonthBefore(end)
+        var e: Long = end
         var rolled = false
         var guard = 0
         while (e <= now && guard++ < 24) {
